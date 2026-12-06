@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 jugadores = {} # {nombre: {"x":100, "y":100, "ang":0, "pts":0, "eq":"AZUL", "seq":-1}}
 clientes_tcp, clientes_udp, historial = [], {}, []
 SPAWNS = [(80,80,"AZUL"), (620,420,"ROJO"), (80,420,"AZUL"), (620,80,"ROJO")]
+stats_udp = {"recibidos": 0, "perdidos": 0, "desordenados": 0}
 
 def tcp_cliente(conn, addr):
     nombre = ""
@@ -47,9 +48,59 @@ def iniciar_udp():
 
 class Web(BaseHTTPRequestHandler):
     def do_GET(self):
-        self.send_response(200); self.send_header("Content-type", "text/html; charset=utf-8"); self.end_headers()
-        self.wfile.write(("<h1>Historial NetTank</h1><ul>" + "".join(f"<li>{h}</li>" for h in historial) + "</ul>").encode())
-    def log_message(self, *a): pass
+        self.send_response(200)
+        self.send_header("Content-type", "text/html; charset=utf-8")
+        self.end_headers()
+
+        filas_jugadores = ""
+        for nombre, j in jugadores.items():
+            color = "#3c8cff" if j["eq"] == "AZUL" else "#eb4646"
+            filas_jugadores += (
+                f"<tr><td><b>{nombre}</b></td>"
+                f"<td style='color:{color}'><b>{j['eq']}</b></td>"
+                f"<td>{j['pts']}</td>"
+                f"<td>({int(j['x'])}, {int(j['y'])})</td></tr>"
+            )
+
+        items_historial = "".join(f"<li>{h}</li>" for h in reversed(historial[-15:]))
+
+        html = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <meta http-equiv="refresh" content="2">
+            <title>Panel de Monitoreo - NetTank</title>
+            <style>
+                body {{ font-family: Arial, sans-serif; background: #1e1e23; color: #f0f0f0; padding: 20px; }}
+                table {{ border-collapse: collapse; width: 60%; margin-bottom: 20px; }}
+                th, td {{ border: 1px solid #444; padding: 8px; text-align: left; }}
+                th {{ background: #2c2c34; }}
+                .card {{ background: #2c2c34; padding: 12px; border-radius: 6px; margin-bottom: 15px; width: 60%; }}
+            </style>
+        </head>
+        <body>
+            <h1>Panel de Monitoreo en Vivo - NetTank (HTTP :8080)</h1>
+            <div class="card">
+                <b>Estado de Red:</b> TCP :5000 (Activo) | UDP :5001 (Activo) | HTTP :8080 (Activo)<br>
+                <b>Métricas UDP:</b> Recibidos: {stats_udp['recibidos']} | 
+                Perdidos: {stats_udp['perdidos']} | 
+                Desordenados: {stats_udp['desordenados']}
+            </div>
+            <h2>Tabla de Posiciones ({len(jugadores)}/4 jugadores)</h2>
+            <table>
+                <tr><th>Jugador</th><th>Equipo</th><th>Puntos</th><th>Posición</th></tr>
+                {filas_jugadores if filas_jugadores else "<tr><td colspan='4'>Esperando jugadores...</td></tr>"}
+            </table>
+            <h2>Últimos Eventos de Combate (TCP HIT)</h2>
+            <ul>{items_historial if items_historial else "<li>Sin impactos registrados</li>"}</ul>
+        </body>
+        </html>
+        """
+        self.wfile.write(html.encode("utf-8"))
+
+    def log_message(self, *a):
+        pass
 
 threading.Thread(target=iniciar_tcp, daemon=True).start()
 threading.Thread(target=iniciar_udp, daemon=True).start()

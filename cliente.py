@@ -191,7 +191,7 @@ while jugando:
     # Dibujar todas las balas
     for bala in lista_balas:
         pygame.draw.circle(pantalla, (255, 220, 50), (int(bala[0]), int(bala[1])), 5)
-
+    
     pygame.display.flip()
 
 pygame.quit()
