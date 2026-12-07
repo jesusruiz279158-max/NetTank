@@ -244,7 +244,9 @@ while jugando:
     # Dibujar todas las balas
     for bala in lista_balas:
         pygame.draw.circle(pantalla, (255, 220, 50), (int(bala[0]), int(bala[1])), 5)
-
+    info_red = f"Servidor: {ip_servidor} | TCP:5000 UDP:5001 | Paquetes UDP env: {numero_secuencia}"
+    texto_red = fuente.render(info_red, True, (180, 180, 180))
+    pantalla.blit(texto_red, (10, 475))    
     pygame.display.flip()
 
 # Cierre ordenado de recursos
